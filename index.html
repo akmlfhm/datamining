@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DR·Scan — Prototype Klasifikasi Retinopati Diabetik</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg0:#0E1A19;
+    --bg1:#152825;
+    --bg2:#1C332E;
+    --line:rgba(255,255,255,0.09);
+    --line-strong:rgba(255,255,255,0.16);
+    --text0:#EDEFEA;
+    --text1:#A9BAB4;
+    --text2:#748883;
+    --teal:#33C29E;
+    --teal-dim:rgba(51,194,158,0.14);
+    --coral:#E36A4C;
+    --coral-dim:rgba(227,106,76,0.14);
+    --amber:#E3A83D;
+    --amber-dim:rgba(227,168,61,0.14);
+    --serif:'Fraunces', serif;
+    --sans:'Inter', sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    background:radial-gradient(ellipse 900px 500px at 50% -10%, #1A3B34 0%, var(--bg0) 60%);
+    color:var(--text0);
+    font-family:var(--sans);
+    line-height:1.6;
+  }
+  a{color:var(--teal)}
+  ::selection{background:var(--teal-dim)}
+  :focus-visible{outline:2px solid var(--teal); outline-offset:2px}
+
+  .wrap{max-width:820px; margin:0 auto; padding:0 24px}
+
+  header{padding:28px 0 8px}
+  .brand{display:flex; align-items:center; gap:10px; font-family:var(--serif); font-size:20px; font-weight:600}
+  .brand-dot{width:9px; height:9px; border-radius:50%; background:var(--teal); box-shadow:0 0 0 4px var(--teal-dim)}
+  .brand-tag{font-family:var(--sans); font-size:12px; color:var(--text2); font-weight:500; letter-spacing:.02em; margin-left:auto}
+
+  .hero{padding:56px 0 40px; position:relative}
+  .hero-ring{
+    position:absolute; right:-40px; top:-20px; width:260px; height:260px;
+    border-radius:50%;
+    border:1px solid var(--line);
+    background:radial-gradient(circle at 35% 35%, rgba(51,194,158,0.10), transparent 60%);
+    pointer-events:none;
+  }
+  .hero-ring::before{
+    content:''; position:absolute; inset:34px; border-radius:50%;
+    border:1px solid var(--line);
+  }
+  .eyebrow{font-size:12px; color:var(--teal); letter-spacing:.06em; text-transform:uppercase; font-weight:600; margin:0 0 14px}
+  h1{font-family:var(--serif); font-weight:600; font-size:clamp(28px,4.2vw,40px); line-height:1.15; margin:0 0 16px; max-width:600px}
+  .lede{color:var(--text1); font-size:16px; max-width:520px; margin:0}
+  .lede b{color:var(--text0); font-weight:500}
+
+  .card{
+    background:var(--bg1);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:28px;
+    margin-bottom:28px;
+  }
+  .card h2{font-family:var(--serif); font-weight:500; font-size:19px; margin:0 0 4px}
+  .card .sub{color:var(--text2); font-size:13px; margin:0 0 20px}
+
+  .drop{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    width:100%;
+    border:1.5px dashed var(--line-strong);
+    border-radius:12px;
+    padding:36px 20px;
+    text-align:center;
+    cursor:pointer;
+    transition:border-color .15s, background .15s;
+  }
+  .drop:hover, .drop.drag{border-color:var(--teal); background:var(--teal-dim)}
+  .drop svg{width:26px; height:26px; stroke:var(--text2); margin-bottom:10px}
+  .drop p{margin:0 0 4px; font-size:14px}
+  .drop .hint{display:block; font-size:12px; color:var(--text2)}
+  input[type=file]{display:none}
+
+  .btn{
+    font-family:var(--sans); font-size:13px; font-weight:500;
+    background:transparent; color:var(--text0);
+    border:1px solid var(--line-strong); border-radius:8px;
+    padding:9px 16px; cursor:pointer; margin-top:14px;
+  }
+  .btn:hover{background:var(--bg2)}
+  .btn-accent{background:var(--teal); color:#04241C; border-color:var(--teal)}
+  .btn-accent:hover{background:#2AAD8B}
+
+  .results{display:none; margin-top:24px}
+  .results.show{display:block}
+  .imgrow{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:20px}
+  .imgbox{background:var(--bg2); border-radius:10px; overflow:hidden; position:relative}
+  .imgbox .cap{position:absolute; top:8px; left:10px; font-size:11px; color:var(--text1); background:rgba(14,26,25,0.7); padding:2px 8px; border-radius:6px}
+  .imgbox canvas, .imgbox img{width:100%; display:block; aspect-ratio:1/1; object-fit:cover}
+
+  .verdict{
+    display:flex; align-items:center; justify-content:space-between;
+    background:var(--amber-dim); border:1px solid rgba(227,168,61,0.3);
+    border-radius:10px; padding:14px 18px; margin-bottom:22px;
+  }
+  .verdict .label{font-size:11px; color:var(--amber); text-transform:uppercase; letter-spacing:.04em; margin:0 0 3px}
+  .verdict .value{font-family:var(--serif); font-size:19px; font-weight:600; color:var(--text0); margin:0}
+  .verdict .conf{text-align:right}
+
+  .probs{display:flex; flex-direction:column; gap:9px}
+  .prow{display:flex; align-items:center; gap:10px; font-size:12px}
+  .prow .pname{width:100px; color:var(--text1); flex-shrink:0}
+  .prow .ptrack{flex:1; height:7px; background:var(--bg2); border-radius:4px; overflow:hidden}
+  .prow .pfill{height:100%; border-radius:4px; background:var(--text2)}
+  .prow.top .pname{color:var(--amber); font-weight:500}
+  .prow.top .pfill{background:var(--amber)}
+  .prow .pval{width:34px; text-align:right; color:var(--text2)}
+
+  .note{
+    font-size:12px; color:var(--text2); border-left:2px solid var(--line-strong);
+    padding-left:12px; margin-top:20px; line-height:1.6;
+  }
+
+  .steps{list-style:none; margin:0; padding:0; counter-reset:s}
+  .steps li{
+    counter-increment:s; display:flex; gap:14px; padding:14px 0;
+    border-bottom:1px solid var(--line);
+  }
+  .steps li:last-child{border-bottom:none}
+  .steps li::before{
+    content:counter(s);
+    font-family:var(--serif); font-size:13px; color:var(--teal);
+    width:26px; height:26px; border-radius:50%; border:1px solid var(--line-strong);
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .steps .st{font-size:14px; font-weight:500; margin:0 0 2px}
+  .steps .sd{font-size:13px; color:var(--text2); margin:0}
+
+  footer{padding:20px 0 48px; color:var(--text2); font-size:12px; border-top:1px solid var(--line); margin-top:12px; text-align:center}
+
+  @media (max-width:520px){
+    .imgrow{grid-template-columns:1fr}
+    .hero-ring{display:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      DR·Scan
+      <span class="brand-tag">Prototype tugas akhir</span>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-ring" aria-hidden="true"></div>
+    <p class="eyebrow">Klasifikasi citra fundus retina</p>
+    <h1>Optimasi klasifikasi tingkat retinopati diabetik</h1>
+    <p class="lede">Prototype antarmuka untuk pipeline <b>EfficientNetB0</b> dengan penanganan data imbalance dan visualisasi <b>Grad-CAM</b> pada citra fundus retina.</p>
+  </section>
+
+  <section class="card">
+    <h2>Unggah citra fundus</h2>
+    <p class="sub">Langkah 1 — citra akan melalui preprocessing sebelum diklasifikasikan</p>
+
+    <label class="drop" id="drop" for="file">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+      <p>Tarik citra ke sini, atau klik untuk memilih file</p>
+      <span class="hint">JPG / PNG — citra fundus retina</span>
+      <input type="file" id="file" accept="image/*">
+    </label>
+    <div style="text-align:center">
+      <button class="btn btn-accent" id="demoBtn" type="button">Coba dengan citra contoh</button>
+    </div>
+
+    <div class="results" id="results">
+
+      <h2 style="margin-top:8px">Hasil klasifikasi</h2>
+      <p class="sub">Langkah 2 — perbandingan citra asli dan area perhatian model</p>
+
+      <div class="imgrow">
+        <div class="imgbox"><span class="cap">Citra asli</span><canvas id="origCanvas"></canvas></div>
+        <div class="imgbox"><span class="cap" id="heatCap">Heatmap Grad-CAM</span><canvas id="heatCanvas"></canvas><img id="heatImg" style="display:none"></div>
+      </div>
+      <p class="sub" id="modeNote" style="margin-top:-10px"></p>
+
+      <div class="verdict">
+        <div>
+          <p class="label">Tingkat DR terdeteksi</p>
+          <p class="value" id="predLabel">—</p>
+        </div>
+        <div class="conf">
+          <p class="label">Confidence</p>
+          <p class="value" id="predConf">—</p>
+        </div>
+      </div>
+
+      <p class="sub" style="margin-bottom:12px">Probabilitas per kelas</p>
+      <div class="probs" id="probs"></div>
+
+      <p class="note">Web ini otomatis mencoba terhubung ke backend model di <code>localhost:5000</code>. Kalau backend aktif dan model sudah dilatih, hasil di atas adalah prediksi &amp; Grad-CAM asli. Kalau backend tidak aktif, web jatuh ke mode simulasi (analisis piksel) agar tetap bisa didemokan.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Alur pemodelan di balik prototype</h2>
+    <p class="sub">Pipeline yang direpresentasikan antarmuka ini</p>
+    <ol class="steps">
+      <li><div><p class="st">Preprocessing</p><p class="sd">Resize 224x224, CLAHE untuk perbaikan kontras, normalisasi piksel</p></div></li>
+      <li><div><p class="st">Penanganan data imbalance</p><p class="sd">Augmentasi dan class weighting pada kelas minoritas (Severe, Proliferative)</p></div></li>
+      <li><div><p class="st">EfficientNetB0</p><p class="sd">Transfer learning — layer awal dibekukan, layer akhir di-fine-tune</p></div></li>
+      <li><div><p class="st">Klasifikasi 5 kelas</p><p class="sd">No DR, Mild, Moderate, Severe, Proliferative</p></div></li>
+      <li><div><p class="st">Grad-CAM</p><p class="sd">Heatmap area lesi yang menjadi dasar keputusan model</p></div></li>
+    </ol>
+  </section>
+
+  <footer>
+    Prototype tugas akhir — bukan alat diagnosis medis. Dibuat untuk keperluan presentasi.
+  </footer>
+
+</div>
+
+<script>
+const fileInput = document.getElementById('file');
+const drop = document.getElementById('drop');
+const results = document.getElementById('results');
+const origCanvas = document.getElementById('origCanvas');
+const heatCanvas = document.getElementById('heatCanvas');
+const heatImg = document.getElementById('heatImg');
+const heatCap = document.getElementById('heatCap');
+const modeNote = document.getElementById('modeNote');
+const predLabel = document.getElementById('predLabel');
+const predConf = document.getElementById('predConf');
+const probsEl = document.getElementById('probs');
+const demoBtn = document.getElementById('demoBtn');
+
+const CLASSES = ['No DR','Mild','Moderate','Severe','Proliferative'];
+const BACKEND_URL = 'http://localhost:5000';
+
+fileInput.addEventListener('change', e => {
+  if (e.target.files[0]) loadImage(e.target.files[0]);
+});
+['dragover','dragenter'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('drag'); }));
+['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('drag'); }));
+drop.addEventListener('drop', e => {
+  if (e.dataTransfer.files[0]) loadImage(e.dataTransfer.files[0]);
+});
+demoBtn.addEventListener('click', () => {
+  const c = document.createElement('canvas');
+  c.width = 320; c.height = 320;
+  const ctx = c.getContext('2d');
+  const grad = ctx.createRadialGradient(160,160,20,160,160,160);
+  grad.addColorStop(0, '#5a2318');
+  grad.addColorStop(0.5, '#7a3420');
+  grad.addColorStop(1, '#2a120c');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0,0,320,320);
+  for (let i = 0; i < 14; i++) {
+    ctx.fillStyle = 'rgba(180,60,40,0.5)';
+    ctx.beginPath();
+    ctx.arc(80 + Math.random()*160, 80 + Math.random()*160, 4 + Math.random()*8, 0, Math.PI*2);
+    ctx.fill();
+  }
+  c.toBlob(blob => loadImage(blob));
+});
+
+async function loadImage(file){
+  const img = new Image();
+  await new Promise(resolve => { img.onload = resolve; img.src = URL.createObjectURL(file); });
+
+  const SIZE = 300;
+  origCanvas.width = SIZE; origCanvas.height = SIZE;
+  origCanvas.getContext('2d').drawImage(img, 0, 0, SIZE, SIZE);
+  results.classList.add('show');
+  results.scrollIntoView({behavior:'smooth', block:'nearest'});
+
+  try {
+    await classifyWithBackend(file);
+  } catch (err) {
+    console.warn('Backend tidak terhubung, memakai mode simulasi:', err);
+    runAnalysis(img);
+  }
+}
+
+async function classifyWithBackend(file){
+  const formData = new FormData();
+  formData.append('file', file);
+  const res = await fetch(BACKEND_URL + '/predict', { method: 'POST', body: formData });
+  if (!res.ok) throw new Error('respons backend gagal: ' + res.status);
+  const data = await res.json();
+
+  heatCanvas.style.display = 'none';
+  heatImg.style.display = 'block';
+  heatImg.src = 'data:image/png;base64,' + data.heatmap;
+  heatCap.textContent = 'Heatmap Grad-CAM (model asli)';
+
+  predLabel.textContent = data.label;
+  predConf.textContent = Math.round(data.confidence * 100) + '%';
+
+  probsEl.innerHTML = '';
+  const classes = data.classes || CLASSES;
+  classes.forEach((name, i) => {
+    const pct = Math.round(data.probs[i] * 100);
+    const row = document.createElement('div');
+    row.className = 'prow' + (name === data.label ? ' top' : '');
+    row.innerHTML = `<span class="pname">${name}</span><div class="ptrack"><div class="pfill" style="width:${pct}%"></div></div><span class="pval">${pct}%</span>`;
+    probsEl.appendChild(row);
+  });
+
+  modeNote.textContent = data.model_trained
+    ? 'Mode: model EfficientNetB0 terlatih via backend. Prediksi dan heatmap dihitung langsung dari bobot model.'
+    : 'Mode: backend aktif tapi model terlatih belum ditemukan di server — prediksi memakai bobot ImageNet + head belum dilatih, hasil belum bermakna secara medis. Letakkan file model di backend/model/.';
+}
+
+function runAnalysis(img){
+  const SIZE = 300;
+  heatCanvas.style.display = 'block';
+  heatImg.style.display = 'none';
+  heatCap.textContent = 'Heatmap (ala Grad-CAM, simulasi)';
+  origCanvas.width = SIZE; origCanvas.height = SIZE;
+  heatCanvas.width = SIZE; heatCanvas.height = SIZE;
+  const octx = origCanvas.getContext('2d');
+  octx.drawImage(img, 0, 0, SIZE, SIZE);
+  const data = octx.getImageData(0,0,SIZE,SIZE).data;
+
+  const GRID = 20;
+  const cell = SIZE / GRID;
+  const scores = [];
+  let sumR = 0, sumG = 0, sumB = 0, n = 0;
+
+  for (let gy = 0; gy < GRID; gy++){
+    for (let gx = 0; gx < GRID; gx++){
+      let r=0,g=0,b=0,count=0;
+      const x0 = Math.floor(gx*cell), y0 = Math.floor(gy*cell);
+      const x1 = Math.floor(x0+cell), y1 = Math.floor(y0+cell);
+      for (let y = y0; y < y1; y++){
+        for (let x = x0; x < x1; x++){
+          const i = (y*SIZE + x) * 4;
+          r += data[i]; g += data[i+1]; b += data[i+2]; count++;
+        }
+      }
+      r/=count; g/=count; b/=count;
+      sumR += r; sumG += g; sumB += b; n++;
+      const redness = Math.max(0, (r - g) / 255);
+      scores.push({gx, gy, r, g, b, redness});
+    }
+  }
+
+  const avgR = sumR/n, avgG = sumG/n;
+  for (const s of scores){
+    const dev = Math.abs(s.r - avgR)/255 + Math.abs(s.r - s.g - (avgR-avgG))/255;
+    s.abn = Math.min(1, s.redness*1.4 + dev*0.8);
+  }
+  scores.sort((a,b) => b.abn - a.abn);
+  const topAvg = scores.slice(0, Math.max(3, Math.floor(n*0.12)))
+    .reduce((acc,s) => acc + s.abn, 0) / Math.max(3, Math.floor(n*0.12));
+  const severity = Math.min(1, topAvg * 1.15);
+
+  const hctx = heatCanvas.getContext('2d');
+  hctx.drawImage(img, 0, 0, SIZE, SIZE);
+  hctx.globalCompositeOperation = 'source-over';
+  for (const s of scores){
+    if (s.abn < 0.12) continue;
+    const alpha = Math.min(0.75, s.abn);
+    const hue = 40 - s.abn*40;
+    hctx.fillStyle = `hsla(${hue},85%,50%,${alpha})`;
+    hctx.fillRect(s.gx*cell, s.gy*cell, cell+1, cell+1);
+  }
+
+  const mean = severity * 4;
+  const probsRaw = CLASSES.map((_, i) => Math.exp(-Math.pow(i-mean,2)/1.1));
+  const sum = probsRaw.reduce((a,b)=>a+b,0);
+  const probsPct = probsRaw.map(p => p/sum);
+  const maxIdx = probsPct.indexOf(Math.max(...probsPct));
+
+  predLabel.textContent = CLASSES[maxIdx] + (maxIdx>0 ? ' NPDR' : '').replace('Proliferative NPDR','Proliferative DR');
+  predConf.textContent = Math.round(probsPct[maxIdx]*100) + '%';
+
+  probsEl.innerHTML = '';
+  CLASSES.forEach((name, i) => {
+    const pct = Math.round(probsPct[i]*100);
+    const row = document.createElement('div');
+    row.className = 'prow' + (i===maxIdx ? ' top' : '');
+    row.innerHTML = `<span class="pname">${name}</span><div class="ptrack"><div class="pfill" style="width:${pct}%"></div></div><span class="pval">${pct}%</span>`;
+    probsEl.appendChild(row);
+  });
+
+  modeNote.textContent = 'Mode simulasi: backend tidak terhubung, skor dihasilkan dari analisis piksel sederhana (kemerahan & tekstur), bukan model terlatih. Jalankan backend Flask (lihat folder backend/) untuk hasil dari model EfficientNetB0 asli.';
+
+  results.classList.add('show');
+  results.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+</script>
+
+</body>
+</html>
